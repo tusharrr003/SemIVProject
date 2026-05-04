@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CFG to CNF Converter + History</title>
+
+<style>
+:root {
+    --bg: #f4f7ff;
+    --text: #222;
+    --card: rgba(255,255,255,0.7);
+}
+
+.dark {
+    --bg: #1e1e2f;
+    --text: #fff;
+    --card: rgba(0,0,0,0.6);
+}
+
+body {
+    margin:0;
+    font-family:'Segoe UI';
+    background: var(--bg);
+    color: var(--text);
+}
+
+/* MAIN LAYOUT */
+.main {
+    display:flex;
+    height:100vh;
+}
+
+/* LEFT HISTORY PANEL */
+.history-panel {
+    width:30%;
+    background: var(--card);
+    backdrop-filter: blur(15px);
+    padding:15px;
+    overflow-y:auto;
+    border-right:2px solid #ddd;
+}
+
+/* RIGHT CONVERTER PANEL */
+.converter-panel {
+    width:70%;
+    padding:25px;
+}
+
+/* TITLE */
+h1 {
+    text-align:center;
+    background: linear-gradient(45deg,#ff758c,#6a11cb);
+    -webkit-background-clip:text;
+    -webkit-text-fill-color:transparent;
+}
+
+/* INPUT */
+textarea {
+    width:100%;
+    height:130px;
+    border:none;
+    border-radius:10px;
+    padding:10px;
+    margin:10px 0;
+    font-size:15px;
+}
+
+/* BUTTON */
+button {
+    margin:5px;
+    padding:10px 15px;
+    border:none;
+    border-radius:20px;
+    cursor:pointer;
+    background: linear-gradient(45deg,#ff9a9e,#fad0c4);
+}
+
+/* OUTPUT */
+.output {
+    margin-top:15px;
+    padding:15px;
+    border-radius:10px;
+    background:#fff;
+    color:#000;
+    min-height:140px;
+    white-space:pre-line;
+}
+
+/* HISTORY */
+.history-item {
+    border-bottom:1px solid #ccc;
+    padding:8px;
+    margin-bottom:5px;
+    font-size:14px;
+}
+
+.top-bar {
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+}
+</style>
+</head>
+
+<body>
+
+<div class="main">
+
+<!-- LEFT HISTORY -->
+<div class="history-panel">
+    <div class="top-bar">
+        <h3>History</h3>
+        <button onclick="clearHistory()">Clear</button>
+    </div>
+    <div id="history"></div>
+</div>
+
+<!-- RIGHT CONVERTER -->
+<div class="converter-panel">
+    <h1>CFG → CNF Converter</h1>
+
+    <textarea id="input" placeholder="Enter CFG:
+S -> AB | BC
+A -> a
+B -> b"></textarea>
+
+    <button onclick="convert()">Convert</button>
+    <button onclick="downloadResult()">Download Result</button>
+    <button onclick="toggleTheme()">Theme</button>
+
+    <div class="output" id="output">Output will appear here...</div>
+</div>
+
+</div>
+
+<script>
+
+// THEME TOGGLE
+function toggleTheme(){
+    document.body.classList.toggle("dark");
+}
+
+// LOAD HISTORY ON START
+window.onload = loadHistory;
+
+// CONVERT FUNCTION
+async function convert(){
+    let input = document.getElementById("input").value.trim();
+    let outputBox = document.getElementById("output");
+
+    if(input === ""){
+        alert("Please enter CFG first");
+        return;
+    }
+
+    let lines = input.split("\n");
+    let result = "";
+    let counter = 1;
+
+    let terminalMap = {}; // store a → T1, b → T2
+
+    lines.forEach(line=>{
+        if(line.includes("->")){
+            let [left,right] = line.split("->");
+            left = left.trim();
+
+            right.split("|").forEach(prod=>{
+                prod = prod.trim();
+
+                let newProd = "";
+
+                // ✅ Step 1: Replace terminals in long productions
+                for(let ch of prod){
+                    if(/[a-z]/.test(ch) && prod.length > 1){
+                        if(!terminalMap[ch]){
+                            let newVar = "T" + counter++;
+                            terminalMap[ch] = newVar;
+                            result += `${newVar} → ${ch}\n`;
+                        }
+                        newProd += terminalMap[ch];
+                    } else {
+                        newProd += ch;
+                    }
+                }
+
+                // ✅ Step 2: Break into CNF (max 2 variables)
+                while(newProd.length > 2){
+                    let newVar = "X" + counter++;
+                    result += `${newVar} → ${newProd.slice(1)}\n`;
+                    newProd = newProd[0] + newVar;
+                }
+
+                result += `${left} → ${newProd}\n`;
+            });
+        }
+    });
+
+    // ✅ THIS FIXES DISPLAY ISSUE
+    outputBox.innerText = result || "No valid productions found.";
+
+    // SAVE TO DATABASE
+    await saveToHistory(input, result);
+
+    loadHistory();
+}
+// DOWNLOAD RESULT
+function downloadResult(){
+    let text = document.getElementById("output").innerText;
+
+    let blob = new Blob([text], { type: "text/plain" });
+    let link = document.createElement("a");
+
+    link.download = "CNF_Result.txt";
+    link.href = URL.createObjectURL(blob);
+    link.click();
+}
+
+// ================= DATABASE =================
+
+// SAVE
+async function saveToHistory(input, output){
+    try {
+        await fetch("http://localhost:3000/save", {
+            method:"POST",
+            headers:{
+                "Content-Type":"application/json"
+            },
+            body: JSON.stringify({input, output})
+        });
+    } catch (err){
+        console.log("Save error:", err);
+    }
+}
+
+// LOAD
+async function loadHistory(){
+    let historyBox = document.getElementById("history");
+    historyBox.innerHTML = "Loading...";
+
+    try {
+        let res = await fetch("http://localhost:3000/history");
+        let history = await res.json();
+
+        historyBox.innerHTML = "";
+
+        history.reverse().forEach(item=>{
+            let div = document.createElement("div");
+            div.className = "history-item";
+
+            div.innerHTML = `
+            <b>Input:</b><br>${item.input}<br>
+            <b>Output:</b><br>${item.output.replace(/\\n/g,"<br>")}
+            <br>
+            <button onclick="deleteItem('${item._id}')">Delete</button>
+            `;
+
+            historyBox.appendChild(div);
+        });
+
+    } catch (err){
+        historyBox.innerHTML = "Cannot load history (Server not running)";
+    }
+}
+
+// DELETE ONE
+async function deleteItem(id){
+    await fetch(`http://localhost:3000/delete/${id}`, {
+        method:"DELETE"
+    });
+    loadHistory();
+}
+
+// CLEAR ALL
+async function clearHistory(){
+    await fetch("http://localhost:3000/clear", {
+        method:"DELETE"
+    });
+    loadHistory();
+}
+
+</script>
+
+</body>
+</html>
