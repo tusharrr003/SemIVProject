@@ -3,282 +3,1171 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>CFG to CNF Converter + History</title>
-
+<title>GrammarForge | CFG to CNF Converter</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
 <style>
-:root {
-    --bg: #f4f7ff;
-    --text: #222;
-    --card: rgba(255,255,255,0.7);
-}
-
-.dark {
-    --bg: #1e1e2f;
-    --text: #fff;
-    --card: rgba(0,0,0,0.6);
-}
-
-body {
-    margin:0;
-    font-family:'Segoe UI';
-    background: var(--bg);
-    color: var(--text);
-}
-
-/* MAIN LAYOUT */
-.main {
-    display:flex;
-    height:100vh;
-}
-
-/* LEFT HISTORY PANEL */
-.history-panel {
-    width:30%;
-    background: var(--card);
-    backdrop-filter: blur(15px);
-    padding:15px;
-    overflow-y:auto;
-    border-right:2px solid #ddd;
-}
-
-/* RIGHT CONVERTER PANEL */
-.converter-panel {
-    width:70%;
-    padding:25px;
-}
-
-/* TITLE */
-h1 {
-    text-align:center;
-    background: linear-gradient(45deg,#ff758c,#6a11cb);
-    -webkit-background-clip:text;
-    -webkit-text-fill-color:transparent;
-}
-
-/* INPUT */
-textarea {
-    width:100%;
-    height:130px;
-    border:none;
-    border-radius:10px;
-    padding:10px;
-    margin:10px 0;
-    font-size:15px;
-}
-
-/* BUTTON */
-button {
-    margin:5px;
-    padding:10px 15px;
-    border:none;
-    border-radius:20px;
-    cursor:pointer;
-    background: linear-gradient(45deg,#ff9a9e,#fad0c4);
-}
-
-/* OUTPUT */
-.output {
-    margin-top:15px;
-    padding:15px;
-    border-radius:10px;
-    background:#fff;
-    color:#000;
-    min-height:140px;
-    white-space:pre-line;
-}
-
-/* HISTORY */
-.history-item {
-    border-bottom:1px solid #ccc;
-    padding:8px;
-    margin-bottom:5px;
-    font-size:14px;
-}
-
-.top-bar {
-    display:flex;
-    justify-content:space-between;
-    align-items:center;
-}
-</style>
-</head>
-
-<body>
-
-<div class="main">
-
-<!-- LEFT HISTORY -->
-<div class="history-panel">
-    <div class="top-bar">
-        <h3>History</h3>
-        <button onclick="clearHistory()">Clear</button>
-    </div>
-    <div id="history"></div>
-</div>
-
-<!-- RIGHT CONVERTER -->
-<div class="converter-panel">
-    <h1>CFG → CNF Converter</h1>
-
-    <textarea id="input" placeholder="Enter CFG:
-S -> AB | BC
-A -> a
-B -> b"></textarea>
-
-    <button onclick="convert()">Convert</button>
-    <button onclick="downloadResult()">Download Result</button>
-    <button onclick="toggleTheme()">Theme</button>
-
-    <div class="output" id="output">Output will appear here...</div>
-</div>
-
-</div>
-
-<script>
-
-// THEME TOGGLE
-function toggleTheme(){
-    document.body.classList.toggle("dark");
-}
-
-// LOAD HISTORY ON START
-window.onload = loadHistory;
-
-// CONVERT FUNCTION
-async function convert(){
-    let input = document.getElementById("input").value.trim();
-    let outputBox = document.getElementById("output");
-
-    if(input === ""){
-        alert("Please enter CFG first");
-        return;
+    :root {
+        --bg: #09090b;
+        --surface: #18181b;
+        --surface-hover: #27272a;
+        --border: #3f3f46;
+        --text: #f4f4f5;
+        --text-muted: #a1a1aa;
+        --primary: #8b5cf6;
+        --primary-glow: rgba(139, 92, 246, 0.4);
+        --secondary: #ec4899;
+        --accent: #06b6d4;
+        --success: #10b981;
+        --error: #ef4444;
+        --font-main: 'Outfit', sans-serif;
+        --font-mono: 'JetBrains Mono', monospace;
+        --radius: 12px;
+        --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        --surface-input: rgba(9, 9, 11, 0.8);
     }
 
-    let lines = input.split("\n");
-    let result = "";
-    let counter = 1;
+    [data-theme="light"] {
+        --bg: #f8fafc;
+        --surface: #ffffff;
+        --surface-hover: #f1f5f9;
+        --border: #e2e8f0;
+        --text: #0f172a;
+        --text-muted: #64748b;
+        --primary: #6366f1;
+        --primary-glow: rgba(99, 102, 241, 0.3);
+        --secondary: #ec4899;
+        --accent: #06b6d4;
+        --success: #10b981;
+        --error: #ef4444;
+        --surface-input: rgba(255, 255, 255, 0.8);
+    }
 
-    let terminalMap = {}; // store a → T1, b → T2
+    * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+    }
 
-    lines.forEach(line=>{
-        if(line.includes("->")){
-            let [left,right] = line.split("->");
-            left = left.trim();
+    body {
+        font-family: var(--font-main);
+        background-color: var(--bg);
+        color: var(--text);
+        line-height: 1.6;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        overflow-x: hidden;
+    }
 
-            right.split("|").forEach(prod=>{
-                prod = prod.trim();
+    /* Typography */
+    h1, h2, h3, h4 { font-weight: 600; line-height: 1.2; }
+    
+    .gradient-text {
+        background: linear-gradient(135deg, var(--secondary), var(--primary), var(--accent));
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        color: transparent;
+    }
 
-                let newProd = "";
+    /* Layout */
+    .container {
+        max-width: 1400px;
+        margin: 0 auto;
+        padding: 0 2rem;
+        width: 100%;
+    }
 
-                // ✅ Step 1: Replace terminals in long productions
-                for(let ch of prod){
-                    if(/[a-z]/.test(ch) && prod.length > 1){
-                        if(!terminalMap[ch]){
-                            let newVar = "T" + counter++;
-                            terminalMap[ch] = newVar;
-                            result += `${newVar} → ${ch}\n`;
-                        }
-                        newProd += terminalMap[ch];
-                    } else {
-                        newProd += ch;
+    /* Navbar */
+    header {
+        background: rgba(24, 24, 27, 0.8);
+        backdrop-filter: blur(12px);
+        border-bottom: 1px solid var(--border);
+        position: sticky;
+        top: 0;
+        z-index: 100;
+    }
+
+    .nav-content {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        height: 70px;
+    }
+
+    .logo {
+        font-size: 1.5rem;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        cursor: pointer;
+    }
+
+    .tabs {
+        display: flex;
+        gap: 1rem;
+    }
+
+    .tab-btn {
+        background: transparent;
+        border: none;
+        color: var(--text-muted);
+        font-family: var(--font-main);
+        font-size: 1rem;
+        font-weight: 500;
+        padding: 0.5rem 1rem;
+        cursor: pointer;
+        border-radius: var(--radius);
+        transition: var(--transition);
+        position: relative;
+    }
+
+    .tab-btn:hover {
+        color: var(--text);
+        background: var(--surface-hover);
+    }
+
+    .tab-btn.active {
+        color: var(--text);
+        background: var(--surface-hover);
+    }
+
+    .tab-btn.active::after {
+        content: '';
+        position: absolute;
+        bottom: -15px;
+        left: 0;
+        width: 100%;
+        height: 2px;
+        background: linear-gradient(90deg, var(--primary), var(--secondary));
+        box-shadow: 0 -2px 10px var(--primary-glow);
+    }
+
+    /* Main Area */
+    main {
+        flex: 1;
+        padding: 2rem 0;
+    }
+
+    .tab-pane {
+        display: none;
+        animation: fadeIn 0.4s ease forwards;
+    }
+
+    .tab-pane.active {
+        display: block;
+    }
+
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Components */
+    .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 1.5rem;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+    }
+
+    .input-area, .output-area {
+        width: 100%;
+        font-family: var(--font-mono);
+        font-size: 1rem;
+        padding: 1rem;
+        border-radius: var(--radius);
+        background: var(--surface-input);
+        border: 1px solid var(--border);
+        color: var(--accent);
+        resize: vertical;
+        transition: var(--transition);
+    }
+
+    .input-area:focus {
+        outline: none;
+        border-color: var(--primary);
+        box-shadow: 0 0 0 2px var(--primary-glow);
+    }
+
+    .btn {
+        background: linear-gradient(135deg, var(--primary), var(--secondary));
+        color: white;
+        border: none;
+        padding: 0.75rem 1.5rem;
+        border-radius: 8px;
+        font-family: var(--font-main);
+        font-size: 1rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: var(--transition);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+    }
+
+    .btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 15px var(--primary-glow);
+    }
+
+    .btn-secondary {
+        background: var(--surface-hover);
+        border: 1px solid var(--border);
+    }
+
+    .btn-secondary:hover {
+        background: var(--border);
+        box-shadow: none;
+    }
+
+    /* Quick Convert Layout */
+    .qc-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 2rem;
+    }
+
+    .panel-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1rem;
+    }
+
+    /* Learn Layout */
+    .learn-grid {
+        display: grid;
+        grid-template-columns: 350px 1fr;
+        gap: 2rem;
+    }
+
+    .timeline {
+        display: flex;
+        flex-direction: column;
+        gap: 1.5rem;
+        margin-top: 1.5rem;
+        position: relative;
+    }
+
+    .timeline::before {
+        content: '';
+        position: absolute;
+        left: 15px;
+        top: 0;
+        height: 100%;
+        width: 2px;
+        background: var(--border);
+        z-index: 0;
+    }
+
+    .step {
+        display: flex;
+        align-items: flex-start;
+        gap: 1rem;
+        position: relative;
+        z-index: 1;
+        cursor: pointer;
+        opacity: 0.6;
+        transition: var(--transition);
+    }
+
+    .step:hover { opacity: 0.8; }
+    .step.active { opacity: 1; }
+
+    .step-circle {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        background: var(--surface);
+        border: 2px solid var(--border);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: bold;
+        transition: var(--transition);
+    }
+
+    .step.active .step-circle {
+        border-color: var(--primary);
+        background: var(--primary);
+        color: white;
+        box-shadow: 0 0 15px var(--primary-glow);
+    }
+    
+    .step.completed .step-circle {
+        border-color: var(--success);
+        background: var(--success);
+        color: white;
+    }
+
+    .step-content h4 { margin-bottom: 0.2rem; }
+    .step-content p { font-size: 0.85rem; color: var(--text-muted); }
+
+    .learn-content {
+        display: flex;
+        flex-direction: column;
+        gap: 1.5rem;
+    }
+
+    .diff-view {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1rem;
+    }
+
+    .grammar-box {
+        background: var(--surface-input);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 1rem;
+        font-family: var(--font-mono);
+        white-space: pre-wrap;
+        font-size: 0.95rem;
+        position: relative;
+    }
+
+    .grammar-box::before {
+        content: attr(data-title);
+        position: absolute;
+        top: -10px;
+        left: 10px;
+        background: var(--surface);
+        padding: 0 8px;
+        font-size: 0.75rem;
+        color: var(--text-muted);
+        border-radius: 4px;
+        font-family: var(--font-main);
+    }
+
+    .explanation-box {
+        background: rgba(139, 92, 246, 0.1);
+        border-left: 4px solid var(--primary);
+        padding: 1rem;
+        border-radius: 0 var(--radius) var(--radius) 0;
+        font-size: 0.95rem;
+    }
+    
+    .explanation-box ul {
+        margin-left: 1.5rem;
+        margin-top: 0.5rem;
+    }
+
+    .highlight { color: var(--accent); font-weight: bold; }
+    .removed { color: var(--error); text-decoration: line-through; }
+    .added { color: var(--success); }
+
+    /* History Layout */
+    .history-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+        gap: 1.5rem;
+    }
+
+    .history-item {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+        position: relative;
+    }
+    
+    .history-item .grammar-box {
+        max-height: 150px;
+        overflow-y: auto;
+    }
+
+    .delete-btn {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        background: rgba(239, 68, 68, 0.2);
+        color: var(--error);
+        border: none;
+        border-radius: 50%;
+        width: 30px;
+        height: 30px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: var(--transition);
+        z-index: 10;
+    }
+
+    .delete-btn:hover {
+        background: var(--error);
+        color: white;
+    }
+
+    /* Modal */
+    #error-msg {
+        background: rgba(239, 68, 68, 0.1);
+        border: 1px solid var(--error);
+        color: #fca5a5;
+        padding: 0.75rem;
+        border-radius: 8px;
+        margin-top: 1rem;
+        display: none;
+    }
+
+    /* Responsive */
+    @media (max-width: 900px) {
+        .qc-grid, .learn-grid, .diff-view {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+</head>
+<body>
+
+<header>
+    <div class="container nav-content">
+        <div class="logo">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="url(#grad)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <defs>
+                    <linearGradient id="grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="#ec4899" />
+                        <stop offset="100%" stop-color="#8b5cf6" />
+                    </linearGradient>
+                </defs>
+                <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+                <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+                <line x1="12" y1="22.08" x2="12" y2="12"></line>
+            </svg>
+            <span class="gradient-text">GrammarForge</span>
+        </div>
+        <div class="tabs" style="align-items: center;">
+            <button class="tab-btn active" onclick="switchTab('convert')">Quick Convert</button>
+            <button class="tab-btn" onclick="switchTab('learn')">Learn Conversion</button>
+            <button class="tab-btn" onclick="switchTab('history')">History</button>
+            <button class="tab-btn" onclick="toggleTheme()" id="theme-btn" style="margin-left: 1rem; display: flex; align-items: center; justify-content: center;" title="Toggle Theme">
+                <svg id="theme-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42 1.42"/></svg>
+            </button>
+        </div>
+    </div>
+</header>
+
+<main class="container">
+
+    <!-- TAB 1: QUICK CONVERT -->
+    <div id="tab-convert" class="tab-pane active">
+        <div class="card" style="margin-bottom: 2rem;">
+            <h2 style="margin-bottom: 0.5rem;">CFG to CNF Converter</h2>
+            <p class="text-muted">Instantly transform any Context-Free Grammar into Chomsky Normal Form.</p>
+        </div>
+
+        <div class="qc-grid">
+            <!-- Input Side -->
+            <div class="card">
+                <div class="panel-header">
+                    <h3>Input CFG</h3>
+                    <button class="btn btn-secondary" style="padding: 0.4rem 0.8rem; font-size: 0.85rem;" onclick="loadExample()">Load Example</button>
+                </div>
+                <textarea id="qc-input" class="input-area" rows="12" placeholder="Enter Context-Free Grammar...&#10;Format rules like:&#10;S -> A B | a&#10;A -> e&#10;B -> b"></textarea>
+                <div id="error-msg"></div>
+                <button class="btn" style="width: 100%; margin-top: 1rem;" onclick="handleQuickConvert()">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                    Transform to CNF
+                </button>
+            </div>
+
+            <!-- Output Side -->
+            <div class="card">
+                <div class="panel-header">
+                    <h3>CNF Output</h3>
+                    <button class="btn btn-secondary" style="padding: 0.4rem 0.8rem; font-size: 0.85rem;" onclick="downloadResult()">Download</button>
+                </div>
+                <div id="qc-output" class="output-area" style="min-height: 310px; overflow-y: auto;">
+                    <span style="color: var(--text-muted); font-family: var(--font-main);">Output will appear here...</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 2: LEARN CONVERSION -->
+    <div id="tab-learn" class="tab-pane">
+        <div class="card" style="margin-bottom: 2rem;">
+            <h2 style="margin-bottom: 0.5rem;">Interactive Learning Pipeline</h2>
+            <p class="text-muted">Step-by-step visual explanation of how CFG is converted to CNF.</p>
+        </div>
+
+        <div class="learn-grid">
+            <!-- Sidebar: Timeline & Input -->
+            <div class="card">
+                <h3>Starting Grammar</h3>
+                <textarea id="learn-input" class="input-area" rows="6" style="margin-top: 1rem;" placeholder="S -> A B | a..."></textarea>
+                <button class="btn btn-secondary" style="width: 100%; margin-top: 0.5rem;" onclick="startLearning()">Start Pipeline</button>
+
+                <div class="timeline" id="pipeline-timeline">
+                    <div class="step active" onclick="showStep(0)">
+                        <div class="step-circle">0</div>
+                        <div class="step-content">
+                            <h4>Original CFG</h4>
+                            <p>Initial parsed grammar.</p>
+                        </div>
+                    </div>
+                    <div class="step" onclick="showStep(1)">
+                        <div class="step-circle">1</div>
+                        <div class="step-content">
+                            <h4>Remove ε-Productions</h4>
+                            <p>Eliminate A → ε rules.</p>
+                        </div>
+                    </div>
+                    <div class="step" onclick="showStep(2)">
+                        <div class="step-circle">2</div>
+                        <div class="step-content">
+                            <h4>Remove Unit Prods</h4>
+                            <p>Eliminate A → B rules.</p>
+                        </div>
+                    </div>
+                    <div class="step" onclick="showStep(3)">
+                        <div class="step-circle">3</div>
+                        <div class="step-content">
+                            <h4>Remove Useless</h4>
+                            <p>Drop unreachable/non-generating.</p>
+                        </div>
+                    </div>
+                    <div class="step" onclick="showStep(4)">
+                        <div class="step-circle">4</div>
+                        <div class="step-content">
+                            <h4>Proper CNF</h4>
+                            <p>Format to A → BC or A → a.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Main Content Area -->
+            <div class="card learn-content" id="learn-display" style="display: none;">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <h2 id="step-title" class="gradient-text">Step Title</h2>
+                    <div id="step-indicators" style="display: flex; gap: 0.5rem;">
+                        <!-- dots -->
+                    </div>
+                </div>
+
+                <div class="explanation-box" id="step-explanation">
+                    Explanation goes here.
+                </div>
+
+                <div class="diff-view">
+                    <div class="grammar-box" data-title="Before" id="grammar-before"></div>
+                    <div class="grammar-box" data-title="After" id="grammar-after"></div>
+                </div>
+                
+                <div style="margin-top: 1rem; border-top: 1px solid var(--border); padding-top: 1rem;">
+                    <h4>Conceptual Diagram</h4>
+                    <div id="mermaid-container" style="background: rgba(0,0,0,0.3); border-radius: 8px; padding: 1rem; text-align: center; margin-top: 1rem; overflow-x: auto;">
+                        <div class="mermaid" id="mermaid-graph">
+                            graph LR
+                            A[Start] --> B[End]
+                        </div>
+                    </div>
+                </div>
+
+                <div style="display: flex; justify-content: space-between; margin-top: auto; padding-top: 1rem;">
+                    <button class="btn btn-secondary" id="btn-prev-step" onclick="prevStep()">← Previous</button>
+                    <button class="btn" id="btn-next-step" onclick="nextStep()">Next Step →</button>
+                </div>
+            </div>
+            
+            <div class="card" id="learn-placeholder" style="display: flex; align-items: center; justify-content: center; text-align: center; min-height: 400px;">
+                <div>
+                    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="margin-bottom: 1rem;"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+                    <h3>Enter grammar and click "Start Pipeline"</h3>
+                    <p class="text-muted">The visualization will appear here.</p>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- TAB 3: HISTORY -->
+    <div id="tab-history" class="tab-pane">
+        <div class="card" style="margin-bottom: 2rem; display: flex; justify-content: space-between; align-items: center;">
+            <div>
+                <h2 style="margin-bottom: 0.5rem;">Conversion History</h2>
+                <p class="text-muted">Review your past conversions saved to the database.</p>
+            </div>
+            <button class="btn btn-secondary" style="border-color: var(--error); color: var(--error);" onclick="clearHistory()">Clear All History</button>
+        </div>
+
+        <div class="history-grid" id="history-container">
+            <div style="grid-column: 1 / -1; text-align: center; padding: 3rem; color: var(--text-muted);">
+                Loading history...
+            </div>
+        </div>
+    </div>
+
+</main>
+
+<script>
+/* ========================
+   THEME LOGIC
+======================== */
+let isLightMode = false;
+function toggleTheme() {
+    isLightMode = !isLightMode;
+    document.documentElement.setAttribute('data-theme', isLightMode ? 'light' : 'dark');
+    const icon = document.getElementById('theme-icon');
+    if (isLightMode) {
+        // Moon icon for dark mode toggle
+        icon.innerHTML = '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>';
+        mermaid.initialize({startOnLoad:false, theme: 'default'});
+    } else {
+        // Sun icon for light mode toggle
+        icon.innerHTML = '<circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42 1.42"/>';
+        mermaid.initialize({startOnLoad:false, theme: 'dark'});
+    }
+    
+    // Re-render mermaid if in learn tab and graph exists
+    if(document.getElementById('mermaid-graph') && currentStepIndex !== undefined) {
+        if(pipelineSteps[currentStepIndex]) {
+            renderMermaid(pipelineSteps[currentStepIndex].mermaid);
+        }
+    }
+}
+
+/* ========================
+   UI LOGIC & NAVIGATION
+======================== */
+function switchTab(tabId) {
+    document.querySelectorAll('.tab-pane').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+    
+    document.getElementById(`tab-${tabId}`).classList.add('active');
+    document.querySelector(`[onclick="switchTab('${tabId}')"]`).classList.add('active');
+    
+    if(tabId === 'history') loadHistory();
+}
+
+function loadExample() {
+    const ex = `S -> A B A | a A | e
+A -> B c | e
+B -> d | e`;
+    document.getElementById('qc-input').value = ex;
+    document.getElementById('learn-input').value = ex;
+}
+
+function showError(msg) {
+    const el = document.getElementById('error-msg');
+    el.innerText = msg;
+    el.style.display = 'block';
+    setTimeout(() => el.style.display = 'none', 4000);
+}
+
+/* ========================
+   GRAMMAR ENGINE (CORE)
+======================== */
+
+// Tokenizes a string: "A B c T_1 e" -> ["A", "B", "c", "T_1", "e"]
+function tokenize(str) {
+    let parts = str.trim().split(/\s+/);
+    if (parts.length === 1 && parts[0] !== 'e' && parts[0] !== 'ε') {
+        // if no spaces used, and it's not a single epsilon, split by char
+        // but let's encourage space separation or fallback
+        if (str.length > 1 && !str.includes(' ') && !str.includes('_')) {
+             return str.split('');
+        }
+    }
+    return parts.filter(x => x.length > 0);
+}
+
+function isVar(sym) {
+    return /^[A-Z]/.test(sym) || sym === 'S\''; // Starts with uppercase
+}
+
+class GrammarEngine {
+    constructor() {
+        this.rules = new Map();
+        this.startSymbol = 'S';
+    }
+
+    parse(text) {
+        this.rules.clear();
+        let lines = text.split('\n');
+        let first = true;
+        
+        for (let line of lines) {
+            line = line.trim();
+            if (!line) continue;
+            let parts = line.split(/->|→/);
+            if (parts.length !== 2) continue;
+            
+            let lhs = parts[0].trim();
+            if (first) { this.startSymbol = lhs; first = false; }
+            
+            if (!this.rules.has(lhs)) this.rules.set(lhs, []);
+            
+            let rhsList = parts[1].split('|');
+            for (let rhs of rhsList) {
+                let tokens = tokenize(rhs);
+                if (tokens.length > 0) {
+                    this.rules.get(lhs).push(tokens);
+                }
+            }
+        }
+        if (this.rules.size === 0) throw new Error("No valid rules found.");
+    }
+
+    toString() {
+        let lines = [];
+        for (let [lhs, rhsList] of this.rules.entries()) {
+            let rhsStrs = rhsList.map(r => r.join(' '));
+            // remove duplicates visually
+            let uniqueRhs = [...new Set(rhsStrs)];
+            lines.push(`${lhs} → ${uniqueRhs.join(' | ')}`);
+        }
+        return lines.join('\n');
+    }
+
+    cloneRules() {
+        let newRules = new Map();
+        for (let [lhs, rhsList] of this.rules.entries()) {
+            newRules.set(lhs, rhsList.map(r => [...r]));
+        }
+        return newRules;
+    }
+
+    // Step 1: Remove Epsilon
+    removeEpsilon() {
+        let nullables = new Set();
+        let changed = true;
+        
+        // Find nullable variables
+        while(changed) {
+            changed = false;
+            for (let [lhs, rhsList] of this.rules.entries()) {
+                if (nullables.has(lhs)) continue;
+                for (let rhs of rhsList) {
+                    if (rhs.length === 1 && (rhs[0] === 'e' || rhs[0] === 'ε')) {
+                        nullables.add(lhs); changed = true; break;
+                    }
+                    if (rhs.length > 0 && rhs.every(sym => nullables.has(sym))) {
+                        nullables.add(lhs); changed = true; break;
                     }
                 }
-
-                // ✅ Step 2: Break into CNF (max 2 variables)
-                while(newProd.length > 2){
-                    let newVar = "X" + counter++;
-                    result += `${newVar} → ${newProd.slice(1)}\n`;
-                    newProd = newProd[0] + newVar;
-                }
-
-                result += `${left} → ${newProd}\n`;
-            });
+            }
         }
-    });
 
-    // ✅ THIS FIXES DISPLAY ISSUE
-    outputBox.innerText = result || "No valid productions found.";
+        let explanation = nullables.size > 0 
+            ? `Found Nullable variables: <b>${Array.from(nullables).join(', ')}</b>.<br>Generated combinations without them and removed explicit ε-productions.`
+            : `No Nullable variables found. Grammar unchanged.`;
 
-    // SAVE TO DATABASE
-    await saveToHistory(input, result);
+        let newRules = new Map();
+        for (let [lhs, rhsList] of this.rules.entries()) {
+            let newSet = new Set();
+            for (let rhs of rhsList) {
+                if (rhs.length === 1 && (rhs[0] === 'e' || rhs[0] === 'ε')) continue;
+                
+                let combinations = [[]];
+                for (let sym of rhs) {
+                    let nextCombos = [];
+                    for (let combo of combinations) {
+                        nextCombos.push([...combo, sym]);
+                        if (nullables.has(sym)) {
+                            nextCombos.push([...combo]); // skip it
+                        }
+                    }
+                    combinations = nextCombos;
+                }
+                for (let combo of combinations) {
+                    if (combo.length > 0) newSet.add(combo.join(' '));
+                }
+            }
+            if (newSet.size > 0 || lhs === this.startSymbol) {
+                newRules.set(lhs, Array.from(newSet).map(s => s.split(' ')));
+            }
+        }
+        
+        this.rules = newRules;
+        return explanation;
+    }
 
-    loadHistory();
+    // Step 2: Remove Unit
+    removeUnit() {
+        let pairs = []; // {from, to}
+        for (let lhs of this.rules.keys()) pairs.push({from: lhs, to: lhs});
+        
+        let changed = true;
+        while(changed) {
+            changed = false;
+            let currentPairs = [...pairs];
+            for (let p of currentPairs) {
+                let rhsList = this.rules.get(p.to) || [];
+                for (let rhs of rhsList) {
+                    if (rhs.length === 1 && isVar(rhs[0])) {
+                        let B = rhs[0];
+                        if (!pairs.some(x => x.from === p.from && x.to === B)) {
+                            pairs.push({from: p.from, to: B});
+                            changed = true;
+                        }
+                    }
+                }
+            }
+        }
+
+        let unitPairs = pairs.filter(p => p.from !== p.to);
+        let explanation = unitPairs.length > 0
+            ? `Found Unit Dependencies: <b>${unitPairs.map(p => `${p.from}⇒${p.to}`).join(', ')}</b>.<br>Replaced unit rules with target productions.`
+            : `No Unit rules found. Grammar unchanged.`;
+
+        let newRules = new Map();
+        for (let lhs of this.rules.keys()) newRules.set(lhs, new Set());
+
+        for (let p of pairs) {
+            let rhsList = this.rules.get(p.to) || [];
+            for (let rhs of rhsList) {
+                if (!(rhs.length === 1 && isVar(rhs[0]))) { // not a unit
+                    if(newRules.has(p.from)) {
+                        newRules.get(p.from).add(rhs.join(' '));
+                    }
+                }
+            }
+        }
+
+        this.rules = new Map();
+        for (let [lhs, rhsSet] of newRules.entries()) {
+            if (rhsSet.size > 0 || lhs === this.startSymbol) {
+                this.rules.set(lhs, Array.from(rhsSet).map(s => s.split(' ')));
+            }
+        }
+        return explanation;
+    }
+
+    // Step 3: Remove Useless
+    removeUseless() {
+        // 1. Generating
+        let generating = new Set();
+        let changed = true;
+        while(changed) {
+            changed = false;
+            for (let [lhs, rhsList] of this.rules.entries()) {
+                if (generating.has(lhs)) continue;
+                for (let rhs of rhsList) {
+                    if (rhs.every(sym => !isVar(sym) || generating.has(sym))) {
+                        generating.add(lhs); changed = true; break;
+                    }
+                }
+            }
+        }
+
+        let g1 = new Map();
+        for (let [lhs, rhsList] of this.rules.entries()) {
+            if (!generating.has(lhs)) continue;
+            let validRhs = rhsList.filter(rhs => rhs.every(sym => !isVar(sym) || generating.has(sym)));
+            if (validRhs.length > 0 || lhs === this.startSymbol) g1.set(lhs, validRhs);
+        }
+
+        // 2. Reachable
+        let reachable = new Set([this.startSymbol]);
+        changed = true;
+        while(changed) {
+            changed = false;
+            for (let [lhs, rhsList] of g1.entries()) {
+                if (!reachable.has(lhs)) continue;
+                for (let rhs of rhsList) {
+                    for (let sym of rhs) {
+                        if (isVar(sym) && !reachable.has(sym)) {
+                            reachable.add(sym); changed = true;
+                        }
+                    }
+                }
+            }
+        }
+
+        this.rules = new Map();
+        for (let [lhs, rhsList] of g1.entries()) {
+            if (reachable.has(lhs)) this.rules.set(lhs, rhsList);
+        }
+
+        let explanation = `Generating symbols: <b>${Array.from(generating).join(', ')}</b>.<br>Reachable symbols: <b>${Array.from(reachable).join(', ')}</b>.<br>Removed symbols that are non-generating or unreachable.`;
+        return explanation;
+    }
+
+    // Step 4: Convert CNF
+    convertToCNF() {
+        let termMap = new Map();
+        let varCounter = 1;
+        let explanation = "";
+        
+        let r1 = new Map();
+        for (let [lhs, rhsList] of this.rules.entries()) r1.set(lhs, [...rhsList.map(r => [...r])]);
+
+        // Terminals to variables in len >= 2
+        let termsReplaced = 0;
+        for (let [lhs, rhsList] of r1.entries()) {
+            for (let i=0; i<rhsList.length; i++) {
+                let rhs = rhsList[i];
+                if (rhs.length >= 2) {
+                    for (let j=0; j<rhs.length; j++) {
+                        let sym = rhs[j];
+                        if (!isVar(sym)) {
+                            if (!termMap.has(sym)) {
+                                let newVar = `T_${sym}`;
+                                termMap.set(sym, newVar);
+                                r1.set(newVar, [[sym]]);
+                                termsReplaced++;
+                            }
+                            rhs[j] = termMap.get(sym);
+                        }
+                    }
+                }
+            }
+        }
+
+        // Split long
+        let outRules = new Map();
+        let queue = [];
+        for (let [lhs, rhsList] of r1.entries()) {
+            for (let rhs of rhsList) queue.push({lhs, rhs});
+        }
+
+        let splits = 0;
+        while(queue.length > 0) {
+            let {lhs, rhs} = queue.shift();
+            if (!outRules.has(lhs)) outRules.set(lhs, []);
+            
+            if (rhs.length <= 2) {
+                outRules.get(lhs).push(rhs);
+            } else {
+                let newVar = `X_${varCounter++}`;
+                outRules.get(lhs).push([rhs[0], newVar]);
+                queue.push({lhs: newVar, rhs: rhs.slice(1)});
+                splits++;
+            }
+        }
+
+        this.rules = outRules;
+        explanation = `Replaced terminals in long rules (${termsReplaced} new vars).<br>Split long rules into cascaded rules of max length 2 (${splits} splits done).`;
+        return explanation;
+    }
 }
-// DOWNLOAD RESULT
-function downloadResult(){
-    let text = document.getElementById("output").innerText;
 
+/* ========================
+   QUICK CONVERT LOGIC
+======================== */
+async function handleQuickConvert() {
+    const input = document.getElementById('qc-input').value;
+    if(!input.trim()) return showError("Please enter a Context-Free Grammar.");
+
+    try {
+        let engine = new GrammarEngine();
+        engine.parse(input);
+        engine.removeEpsilon();
+        engine.removeUnit();
+        engine.removeUseless();
+        engine.convertToCNF();
+
+        const result = engine.toString();
+        document.getElementById('qc-output').innerText = result;
+
+        // Save to History
+        await fetch("http://localhost:3000/save", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ input, output: result })
+        }).catch(err => console.log("DB not connected."));
+        
+    } catch(e) {
+        showError("Parsing Error: " + e.message);
+    }
+}
+
+function downloadResult() {
+    let text = document.getElementById("qc-output").innerText;
+    if(text.includes("appear here")) return;
+    
     let blob = new Blob([text], { type: "text/plain" });
     let link = document.createElement("a");
-
-    link.download = "CNF_Result.txt";
+    link.download = "CNF_Grammar.txt";
     link.href = URL.createObjectURL(blob);
     link.click();
 }
 
-// ================= DATABASE =================
+/* ========================
+   PIPELINE / LEARN LOGIC
+======================== */
+let pipelineSteps = [];
+let currentStepIndex = 0;
 
-// SAVE
-async function saveToHistory(input, output){
+function startLearning() {
+    const input = document.getElementById('learn-input').value;
+    if(!input.trim()) {
+        alert("Please enter grammar first!"); return;
+    }
+
     try {
-        await fetch("http://localhost:3000/save", {
-            method:"POST",
-            headers:{
-                "Content-Type":"application/json"
-            },
-            body: JSON.stringify({input, output})
+        let engine = new GrammarEngine();
+        engine.parse(input);
+        
+        pipelineSteps = [];
+        // Step 0: Original
+        pipelineSteps.push({
+            title: "Original CFG",
+            explanation: "The grammar has been parsed successfully.",
+            grammarBefore: "",
+            grammarAfter: engine.toString(),
+            mermaid: `graph LR\n  A[Start Symbol: ${engine.startSymbol}]`
         });
-    } catch (err){
-        console.log("Save error:", err);
+
+        // Step 1: Epsilon
+        let gBefore1 = engine.toString();
+        let exp1 = engine.removeEpsilon();
+        pipelineSteps.push({
+            title: "Step 1: Remove ε-Productions",
+            explanation: exp1,
+            grammarBefore: gBefore1,
+            grammarAfter: engine.toString(),
+            mermaid: `graph LR\n  CFG[CFG] -->|Remove Null| E[ε-Free]`
+        });
+
+        // Step 2: Unit
+        let gBefore2 = engine.toString();
+        let exp2 = engine.removeUnit();
+        pipelineSteps.push({
+            title: "Step 2: Remove Unit Productions",
+            explanation: exp2,
+            grammarBefore: gBefore2,
+            grammarAfter: engine.toString(),
+            mermaid: `graph LR\n  E[ε-Free] -->|Remove A→B| U[Unit-Free]`
+        });
+
+        // Step 3: Useless
+        let gBefore3 = engine.toString();
+        let exp3 = engine.removeUseless();
+        pipelineSteps.push({
+            title: "Step 3: Remove Useless Symbols",
+            explanation: exp3,
+            grammarBefore: gBefore3,
+            grammarAfter: engine.toString(),
+            mermaid: `graph LR\n  U[Unit-Free] -->|Remove Useless| V[Clean Grammar]`
+        });
+
+        // Step 4: CNF
+        let gBefore4 = engine.toString();
+        let exp4 = engine.convertToCNF();
+        pipelineSteps.push({
+            title: "Step 4: Chomsky Normal Form",
+            explanation: exp4,
+            grammarBefore: gBefore4,
+            grammarAfter: engine.toString(),
+            mermaid: `graph LR\n  V[Clean Grammar] -->|Format Rules| CNF[CNF]`
+        });
+
+        document.getElementById('learn-placeholder').style.display = 'none';
+        document.getElementById('learn-display').style.display = 'flex';
+        
+        currentStepIndex = 0;
+        showStep(0);
+
+    } catch(e) {
+        alert("Error parsing: " + e.message);
     }
 }
 
-// LOAD
-async function loadHistory(){
-    let historyBox = document.getElementById("history");
-    historyBox.innerHTML = "Loading...";
+function renderMermaid(graphStr) {
+    const container = document.getElementById('mermaid-container');
+    container.innerHTML = `<div class="mermaid" id="mermaid-graph">${graphStr}</div>`;
+    mermaid.init(undefined, document.getElementById('mermaid-graph'));
+}
 
+function showStep(index) {
+    if (index < 0 || index >= pipelineSteps.length) return;
+    currentStepIndex = index;
+    let step = pipelineSteps[index];
+
+    // Update UI
+    document.getElementById('step-title').innerText = step.title;
+    document.getElementById('step-explanation').innerHTML = step.explanation;
+    document.getElementById('grammar-before').innerText = step.grammarBefore || "N/A (Initial State)";
+    document.getElementById('grammar-after').innerText = step.grammarAfter;
+    
+    // Update Timeline UI
+    document.querySelectorAll('.timeline .step').forEach((el, i) => {
+        el.classList.remove('active');
+        el.classList.remove('completed');
+        if (i === index) el.classList.add('active');
+        if (i < index) el.classList.add('completed');
+    });
+
+    // Update Buttons
+    document.getElementById('btn-prev-step').disabled = index === 0;
+    document.getElementById('btn-next-step').disabled = index === pipelineSteps.length - 1;
+
+    // Render Mermaid
+    renderMermaid(step.mermaid);
+}
+
+function prevStep() { showStep(currentStepIndex - 1); }
+function nextStep() { showStep(currentStepIndex + 1); }
+
+
+/* ========================
+   HISTORY LOGIC
+======================== */
+async function loadHistory() {
+    const container = document.getElementById('history-container');
+    container.innerHTML = '<div style="text-align:center;width:100%;color:#a1a1aa;">Fetching history...</div>';
+    
     try {
         let res = await fetch("http://localhost:3000/history");
         let history = await res.json();
 
-        historyBox.innerHTML = "";
+        container.innerHTML = '';
+        if(history.length === 0) {
+            container.innerHTML = '<div style="text-align:center;width:100%;color:#a1a1aa;">No history found.</div>';
+            return;
+        }
 
-        history.reverse().forEach(item=>{
-            let div = document.createElement("div");
-            div.className = "history-item";
-
-            div.innerHTML = `
-            <b>Input:</b><br>${item.input}<br>
-            <b>Output:</b><br>${item.output.replace(/\\n/g,"<br>")}
-            <br>
-            <button onclick="deleteItem('${item._id}')">Delete</button>
+        history.reverse().forEach(item => {
+            let card = document.createElement('div');
+            card.className = 'card history-item';
+            card.innerHTML = `
+                <button class="delete-btn" onclick="deleteItem('${item._id}')" title="Delete">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                </button>
+                <div>
+                    <h4 style="color:var(--text-muted); font-size: 0.85rem; margin-bottom: 0.3rem;">Input CFG</h4>
+                    <div class="grammar-box">${item.input}</div>
+                </div>
+                <div>
+                    <h4 style="color:var(--success); font-size: 0.85rem; margin-bottom: 0.3rem;">CNF Output</h4>
+                    <div class="grammar-box" style="border-color: rgba(16, 185, 129, 0.3);">${item.output}</div>
+                </div>
             `;
-
-            historyBox.appendChild(div);
+            container.appendChild(card);
         });
 
-    } catch (err){
-        historyBox.innerHTML = "Cannot load history (Server not running)";
+    } catch(err) {
+        container.innerHTML = '<div style="text-align:center;width:100%;color:var(--error);">Could not connect to Database Server. Make sure Node server is running on port 3000.</div>';
     }
 }
 
-// DELETE ONE
-async function deleteItem(id){
-    await fetch(`http://localhost:3000/delete/${id}`, {
-        method:"DELETE"
-    });
-    loadHistory();
+async function deleteItem(id) {
+    try {
+        await fetch(`http://localhost:3000/delete/${id}`, { method: "DELETE" });
+        loadHistory();
+    } catch(err) { alert("Failed to delete"); }
 }
 
-// CLEAR ALL
-async function clearHistory(){
-    await fetch("http://localhost:3000/clear", {
-        method:"DELETE"
-    });
-    loadHistory();
+async function clearHistory() {
+    if(!confirm("Clear all conversion history?")) return;
+    try {
+        await fetch("http://localhost:3000/clear", { method: "DELETE" });
+        loadHistory();
+    } catch(err) { alert("Failed to clear"); }
 }
 
+// Initial load
+window.onload = () => {
+    mermaid.initialize({startOnLoad:false, theme: 'dark'});
+    loadExample();
+};
 </script>
 
 </body>
