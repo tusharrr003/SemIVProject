@@ -8,23 +8,24 @@
 <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
 <style>
     :root {
-        --bg: #09090b;
-        --surface: #18181b;
-        --surface-hover: #27272a;
-        --border: #3f3f46;
-        --text: #f4f4f5;
-        --text-muted: #a1a1aa;
-        --primary: #8b5cf6;
-        --primary-glow: rgba(139, 92, 246, 0.4);
-        --secondary: #ec4899;
-        --accent: #06b6d4;
+        --bg: #0f172a;
+        --surface: #1e293b;
+        --surface-hover: #334155;
+        --border: #334155;
+        --text: #f8fafc;
+        --text-muted: #94a3b8;
+        --primary: #3b82f6;
+        --primary-glow: rgba(59, 130, 246, 0.2);
+        --secondary: #6366f1;
+        --accent: #14b8a6;
         --success: #10b981;
         --error: #ef4444;
         --font-main: 'Outfit', sans-serif;
         --font-mono: 'JetBrains Mono', monospace;
-        --radius: 12px;
-        --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-        --surface-input: rgba(9, 9, 11, 0.8);
+        --radius: 8px;
+        --transition: all 0.2s ease-in-out;
+        --surface-input: rgba(15, 23, 42, 0.8);
+        --header-bg: rgba(30, 41, 59, 0.9);
     }
 
     [data-theme="light"] {
@@ -34,13 +35,14 @@
         --border: #e2e8f0;
         --text: #0f172a;
         --text-muted: #64748b;
-        --primary: #6366f1;
-        --primary-glow: rgba(99, 102, 241, 0.3);
-        --secondary: #ec4899;
-        --accent: #06b6d4;
-        --success: #10b981;
-        --error: #ef4444;
-        --surface-input: rgba(255, 255, 255, 0.8);
+        --primary: #2563eb;
+        --primary-glow: rgba(37, 99, 235, 0.15);
+        --secondary: #4f46e5;
+        --accent: #0d9488;
+        --success: #059669;
+        --error: #dc2626;
+        --surface-input: #ffffff;
+        --header-bg: rgba(255, 255, 255, 0.9);
     }
 
     * {
@@ -64,11 +66,8 @@
     h1, h2, h3, h4 { font-weight: 600; line-height: 1.2; }
     
     .gradient-text {
-        background: linear-gradient(135deg, var(--secondary), var(--primary), var(--accent));
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-        background-clip: text;
-        color: transparent;
+        color: var(--primary);
+        font-weight: 700;
     }
 
     /* Layout */
@@ -81,8 +80,9 @@
 
     /* Navbar */
     header {
-        background: rgba(24, 24, 27, 0.8);
+        background: var(--header-bg);
         backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
         border-bottom: 1px solid var(--border);
         position: sticky;
         top: 0;
@@ -130,8 +130,8 @@
     }
 
     .tab-btn.active {
-        color: var(--text);
-        background: var(--surface-hover);
+        color: var(--primary);
+        background: var(--primary-glow);
     }
 
     .tab-btn.active::after {
@@ -140,9 +140,9 @@
         bottom: -15px;
         left: 0;
         width: 100%;
-        height: 2px;
-        background: linear-gradient(90deg, var(--primary), var(--secondary));
-        box-shadow: 0 -2px 10px var(--primary-glow);
+        height: 3px;
+        background: var(--primary);
+        border-radius: 3px 3px 0 0;
     }
 
     /* Main Area */
@@ -194,14 +194,14 @@
     }
 
     .btn {
-        background: linear-gradient(135deg, var(--primary), var(--secondary));
+        background: var(--primary);
         color: white;
-        border: none;
+        border: 1px solid transparent;
         padding: 0.75rem 1.5rem;
-        border-radius: 8px;
+        border-radius: var(--radius);
         font-family: var(--font-main);
         font-size: 1rem;
-        font-weight: 600;
+        font-weight: 500;
         cursor: pointer;
         transition: var(--transition);
         display: inline-flex;
@@ -211,8 +211,9 @@
     }
 
     .btn:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 4px 15px var(--primary-glow);
+        background: var(--secondary);
+        transform: translateY(-1px);
+        box-shadow: 0 4px 12px var(--primary-glow);
     }
 
     .btn-secondary {
@@ -345,7 +346,7 @@
     }
 
     .explanation-box {
-        background: rgba(139, 92, 246, 0.1);
+        background: var(--surface-hover);
         border-left: 4px solid var(--primary);
         padding: 1rem;
         border-radius: 0 var(--radius) var(--radius) 0;
@@ -430,8 +431,8 @@
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="url(#grad)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <defs>
                     <linearGradient id="grad" x1="0%" y1="0%" x2="100%" y2="100%">
-                        <stop offset="0%" stop-color="#ec4899" />
-                        <stop offset="100%" stop-color="#8b5cf6" />
+                        <stop offset="0%" stop-color="var(--primary)" />
+                        <stop offset="100%" stop-color="var(--accent)" />
                     </linearGradient>
                 </defs>
                 <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
@@ -755,8 +756,15 @@ class GrammarEngine {
         }
 
         let explanation = nullables.size > 0 
-            ? `Found Nullable variables: <b>${Array.from(nullables).join(', ')}</b>.<br>Generated combinations without them and removed explicit ε-productions.`
-            : `No Nullable variables found. Grammar unchanged.`;
+            ? `<div style="margin-bottom: 0.5rem;"><strong>Improvements:</strong></div>
+               <ul>
+                   <li>Identified nullable variables: <strong>${Array.from(nullables).join(', ')}</strong>.</li>
+                   <li>Generated all combinations of rules without these nullable variables.</li>
+                   <li>Removed explicit ε-productions (e.g., A → ε) to enforce CNF requirements.</li>
+               </ul>
+               <div style="margin-top: 1rem; margin-bottom: 0.5rem;"><strong>Key Exam Points:</strong></div>
+               <p style="color: var(--text-muted); font-size: 0.9rem;">Remember to add new rules for every combination where a nullable variable can be omitted. Do not just delete the ε-production!</p>`
+            : `<p>No ε-productions found. The grammar already satisfies this requirement.</p>`;
 
         let newRules = new Map();
         for (let [lhs, rhsList] of this.rules.entries()) {
@@ -813,8 +821,15 @@ class GrammarEngine {
 
         let unitPairs = pairs.filter(p => p.from !== p.to);
         let explanation = unitPairs.length > 0
-            ? `Found Unit Dependencies: <b>${unitPairs.map(p => `${p.from}⇒${p.to}`).join(', ')}</b>.<br>Replaced unit rules with target productions.`
-            : `No Unit rules found. Grammar unchanged.`;
+            ? `<div style="margin-bottom: 0.5rem;"><strong>Improvements:</strong></div>
+               <ul>
+                   <li>Identified unit dependencies: <strong>${unitPairs.map(p => `${p.from} ⇒ ${p.to}`).join(', ')}</strong>.</li>
+                   <li>Substituted the right-hand side of target productions into the original rules.</li>
+                   <li>Eliminated all rules of the form A → B.</li>
+               </ul>
+               <div style="margin-top: 1rem; margin-bottom: 0.5rem;"><strong>Key Exam Points:</strong></div>
+               <p style="color: var(--text-muted); font-size: 0.9rem;">Watch out for chained unit dependencies (e.g., A → B and B → C means A ⇒ C). Always trace them completely.</p>`
+            : `<p>No unit rules found. The grammar already satisfies this requirement.</p>`;
 
         let newRules = new Map();
         for (let lhs of this.rules.keys()) newRules.set(lhs, new Set());
@@ -885,13 +900,21 @@ class GrammarEngine {
             if (reachable.has(lhs)) this.rules.set(lhs, rhsList);
         }
 
-        let explanation = `Generating symbols: <b>${Array.from(generating).join(', ')}</b>.<br>Reachable symbols: <b>${Array.from(reachable).join(', ')}</b>.<br>Removed symbols that are non-generating or unreachable.`;
+        let explanation = `<div style="margin-bottom: 0.5rem;"><strong>Improvements:</strong></div>
+                           <ul>
+                               <li>Identified generating symbols (can produce terminals): <strong>${Array.from(generating).join(', ')}</strong>.</li>
+                               <li>Identified reachable symbols (accessible from Start): <strong>${Array.from(reachable).join(', ')}</strong>.</li>
+                               <li>Removed all non-generating and unreachable symbols to clean the grammar.</li>
+                           </ul>
+                           <div style="margin-top: 1rem; margin-bottom: 0.5rem;"><strong>Key Exam Points:</strong></div>
+                           <p style="color: var(--text-muted); font-size: 0.9rem;">Order matters! Always remove non-generating symbols first, then remove unreachable symbols.</p>`;
         return explanation;
     }
 
     // Step 4: Convert CNF
     convertToCNF() {
         let termMap = new Map();
+        let termCounter = 1;
         let varCounter = 1;
         let explanation = "";
         
@@ -908,7 +931,7 @@ class GrammarEngine {
                         let sym = rhs[j];
                         if (!isVar(sym)) {
                             if (!termMap.has(sym)) {
-                                let newVar = `T_${sym}`;
+                                let newVar = `T${termCounter++}`;
                                 termMap.set(sym, newVar);
                                 r1.set(newVar, [[sym]]);
                                 termsReplaced++;
@@ -935,7 +958,7 @@ class GrammarEngine {
             if (rhs.length <= 2) {
                 outRules.get(lhs).push(rhs);
             } else {
-                let newVar = `X_${varCounter++}`;
+                let newVar = `X${varCounter++}`;
                 outRules.get(lhs).push([rhs[0], newVar]);
                 queue.push({lhs: newVar, rhs: rhs.slice(1)});
                 splits++;
@@ -943,7 +966,17 @@ class GrammarEngine {
         }
 
         this.rules = outRules;
-        explanation = `Replaced terminals in long rules (${termsReplaced} new vars).<br>Split long rules into cascaded rules of max length 2 (${splits} splits done).`;
+        explanation = `
+            <div style="margin-bottom: 0.5rem;"><strong>Improvements:</strong></div>
+            <ul>
+                <li>Replaced terminals in rules of length ≥ 2 with dedicated variables (T1, T2, etc.).</li>
+                <li>Split long rules (length > 2) into smaller rules using cascading variables (X1, X2, etc.).</li>
+            </ul>
+            <div style="margin-top: 1rem; margin-bottom: 0.5rem;"><strong>Final CNF:</strong></div>
+            <p style="color: var(--text-muted); font-size: 0.9rem;">The grammar is now successfully converted to Chomsky Normal Form (CNF), where all productions are exactly <strong>A → BC</strong> or <strong>A → a</strong>.</p>
+            <div style="margin-top: 1rem; margin-bottom: 0.5rem;"><strong>Key Exam Points:</strong></div>
+            <p style="color: var(--text-muted); font-size: 0.9rem;">Verify that no rule has a mix of terminals and variables, and no rule has more than two variables on the right-hand side.</p>
+        `;
         return explanation;
     }
 }
